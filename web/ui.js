@@ -2040,15 +2040,32 @@
   (function installPill() {
     if (!A2HS) return;
     const seen = store.get('a2hsSeen2', false);
-    const pill = document.createElement('button'); pill.type = 'button'; pill.className = 'ios-pill' + (seen ? '' : ' pulse');
-    pill.innerHTML = `<span class="ios-pill-ico">${ICO.add}</span><span><b>Lưu game ra màn hình chính</b><small>Chạm để xem cách làm, chỉ ${PLATFORM === 'android' ? '3' : '4'} bước</small></span><i class="ios-pill-x" aria-label="Ẩn">✕</i>`;
-    pill.addEventListener('click', (e) => { if (e.target.closest('.ios-pill-x')) { pill.remove(); store.set('a2hsPillHidden2', true); return; } openIosGuide(); });
+    const pill = document.createElement('div'); pill.className = 'ios-pill' + (seen ? '' : ' pulse');
+    pill.innerHTML = `<button class="ios-pill-main" type="button"><span class="ios-pill-ico">${ICO.add}</span><span><b>Lưu game ra màn hình chính</b><small>Chạm để xem cách làm, chỉ ${PLATFORM === 'android' ? '3' : '4'} bước</small></span></button><button class="ios-pill-x" type="button" aria-label="Ẩn nút lưu game ra màn hình chính"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg></button>`;
+    pill.querySelector('.ios-pill-main').addEventListener('click', openIosGuide);
+    pill.querySelector('.ios-pill-x').addEventListener('click', () => { pill.remove(); store.set('a2hsPillHidden2', true); });
     if (!store.get('a2hsPillHidden2', false)) document.body.appendChild(pill);
     if (!seen) (window.__whenBoot || ((f) => f()))(() => setTimeout(openIosGuide, FAST ? 10 : 1800));
   })();
   window.__openIosGuide = openIosGuide;
 
   // ------------------------------------------------------------------ khởi động
+  (function removeNetlifyBadge() {
+    const removeMatches = (root) => {
+      if (root.nodeType !== 1) return;
+      const buttons = [];
+      if (root.matches('button[aria-label]')) buttons.push(root);
+      buttons.push(...root.querySelectorAll('button[aria-label]'));
+      buttons.forEach((button) => {
+        if (button.getAttribute('aria-label').toLowerCase().includes('netlify')) button.remove();
+      });
+    };
+    removeMatches(document.documentElement);
+    new MutationObserver((records) => records.forEach((record) => {
+      if (record.type === 'attributes') removeMatches(record.target);
+      record.addedNodes.forEach(removeMatches);
+    })).observe(document.documentElement, { childList: true, subtree: true, attributes: true, attributeFilter: ['aria-label'] });
+  })();
   applySettings();
   setLayout();
   window.addEventListener('resize', () => { setLayout(); fit(); });
