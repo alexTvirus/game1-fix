@@ -5482,8 +5482,10 @@ function __require(name) {
     </div>`;
   }
   let igEl = null;
+  let guideTimer = null;
   function openIosGuide() {
     if (igEl || !A2HS) return;
+    guideTimer = null;
     igEl = document.createElement('div'); igEl.className = 'iosg'; igEl.innerHTML = guideHTML(); document.body.appendChild(igEl);
     const close = () => { if (!igEl) return; const e = igEl; igEl = null; e.classList.add('out'); setTimeout(() => e.remove(), 260); store.set('a2hsSeen2', true); const p = $('.ios-pill'); if (p) p.classList.remove('pulse'); };
     igEl.addEventListener('click', (e) => { if (e.target.closest('[data-ig="close"]')) close(); });
@@ -5504,28 +5506,60 @@ function __require(name) {
     const pill = document.createElement('div'); pill.className = 'ios-pill' + (seen ? '' : ' pulse');
     pill.innerHTML = `<button class="ios-pill-main" type="button"><span class="ios-pill-ico">${ICO.add}</span><span><b>Lưu game ra màn hình chính</b><small>Chạm để xem cách làm, chỉ ${PLATFORM === 'android' ? '3' : '4'} bước</small></span></button><button class="ios-pill-x" type="button" aria-label="Ẩn nút lưu game ra màn hình chính"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg></button>`;
     pill.querySelector('.ios-pill-main').addEventListener('click', openIosGuide);
-    pill.querySelector('.ios-pill-x').addEventListener('click', () => { pill.remove(); store.set('a2hsPillHidden2', true); });
+    pill.querySelector('.ios-pill-x').addEventListener('click', (event) => {
+      event.preventDefault();
+      event.stopPropagation();
+      if (guideTimer !== null) clearTimeout(guideTimer);
+      guideTimer = null;
+      store.set('a2hsPillHidden2', true);
+      pill.remove();
+    });
     if (!store.get('a2hsPillHidden2', false)) document.body.appendChild(pill);
-    if (!seen) (window.__whenBoot || ((f) => f()))(() => setTimeout(openIosGuide, FAST ? 10 : 1800));
+    if (!seen) (window.__whenBoot || ((f) => f()))(() => {
+      guideTimer = setTimeout(() => {
+        guideTimer = null;
+        if (pill.isConnected && !store.get('a2hsPillHidden2', false)) openIosGuide();
+      }, FAST ? 10 : 1800);
+    });
   })();
   window.__openIosGuide = openIosGuide;
 
   // ------------------------------------------------------------------ khởi động
   (function removeNetlifyBadge() {
-    const removeMatches = (root) => {
-      if (root.nodeType !== 1) return;
-      const buttons = [];
-      if (root.matches('button[aria-label]')) buttons.push(root);
-      buttons.push(...root.querySelectorAll('button[aria-label]'));
-      buttons.forEach((button) => {
-        if (button.getAttribute('aria-label').toLowerCase().includes('netlify')) button.remove();
-      });
+    const observed = new WeakSet();
+    let observer;
+    const inspect = (element) => {
+      const label = element.getAttribute('aria-label');
+      if (label && label.toLowerCase().includes('netlify')) {
+        element.remove();
+        return;
+      }
+      if (element.shadowRoot) observeRoot(element.shadowRoot);
     };
-    removeMatches(document.documentElement);
-    new MutationObserver((records) => records.forEach((record) => {
-      if (record.type === 'attributes') removeMatches(record.target);
-      record.addedNodes.forEach(removeMatches);
-    })).observe(document.documentElement, { childList: true, subtree: true, attributes: true, attributeFilter: ['aria-label'] });
+    const scan = (root) => {
+      if (root.nodeType === 1) inspect(root);
+      if (!root.querySelectorAll) return;
+      root.querySelectorAll('*').forEach(inspect);
+    };
+    const observeRoot = (root) => {
+      if (observed.has(root)) return;
+      observed.add(root);
+      scan(root);
+      observer.observe(root, { childList: true, subtree: true, attributes: true, attributeFilter: ['aria-label'] });
+    };
+    observer = new MutationObserver((records) => records.forEach((record) => {
+      if (record.type === 'attributes') inspect(record.target);
+      record.addedNodes.forEach(scan);
+    }));
+    const attachShadow = Element.prototype.attachShadow;
+    if (attachShadow) {
+      Element.prototype.attachShadow = function(options) {
+        const root = attachShadow.call(this, options);
+        observeRoot(root);
+        return root;
+      };
+    }
+    observeRoot(document.documentElement);
   })();
   applySettings();
   setLayout();
