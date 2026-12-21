@@ -1466,8 +1466,8 @@ html.reduce .ios-pill.pulse, html.reduce .ig-hl, html.reduce .ig-arrow { animati
 .ig-alt { display: flex; flex-direction: column; gap: 4px; margin-top: 14px; padding: 10px 12px; font-size: 13px; line-height: 1.45; background: rgba(0, 0, 0, .25); } .ig-alt b { color: var(--vang-l); }
 .ig-arrow.up { animation-name: igBobUp; } @keyframes igBobUp { 0%, 100% { translate: 0 0; } 50% { translate: 0 -8px; } }
 
-/* Thanh "Lưu game" không đè lên nút bài ở màn chơi */
-body:has(#app[data-view="play"]) .ios-pill { display: none; }
+/* Chỉ hiện lời nhắc lưu game ở sảnh; không che nút và nội dung trong lúc chơi */
+body:has(#app:not([data-view="title"])) .ios-pill { display: none; }
 
 /* ===== Màn chơi dọc: thu gọn phần trên để dành chỗ cho bộ bài (bài giữ cỡ cố định, to hết mức theo chiều ngang) ===== */
 html[data-layout="port"] #app[data-view="play"] { gap: 6px; }
