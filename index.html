@@ -1865,10 +1865,12 @@ html.reduce .packrow .offer.pcard { animation: none; }
 html.reduce .shopsign, html.reduce .bulbs i { animation: none; }
 /* ===== Hướng dẫn lưu game trên iOS: nút nổi + bảng từng bước ===== */
 .ios-banner { display: none; }
-.ios-pill { position: fixed; left: 12px; right: 12px; bottom: max(12px, env(safe-area-inset-bottom)); z-index: 9990; display: flex; align-items: center; gap: 12px; padding: 12px 14px; border: 0; text-align: left; background: var(--vang); color: var(--den); box-shadow: inset 0 3px 0 var(--vang-l), inset 0 -3px 0 var(--vang-d), 0 0 0 3px var(--den), 0 6px 0 3px var(--den); cursor: pointer; }
+.ios-pill { position: fixed; left: 12px; right: 12px; bottom: max(12px, env(safe-area-inset-bottom)); z-index: 9990; display: flex; align-items: center; gap: 8px; padding: 8px 10px 8px 12px; border: 0; text-align: left; background: var(--vang); color: var(--den); box-shadow: inset 0 3px 0 var(--vang-l), inset 0 -3px 0 var(--vang-d), 0 0 0 3px var(--den), 0 6px 0 3px var(--den); }
+.ios-pill-main { flex: 1; min-width: 0; display: flex; align-items: center; gap: 12px; padding: 4px 0; border: 0; background: transparent; color: inherit; text-align: left; cursor: pointer; }
 .ios-pill b { display: block; font-size: 16px; font-weight: 800; line-height: 1.2; } .ios-pill small { display: block; margin-top: 2px; font-size: 12px; letter-spacing: 0; text-transform: none; color: var(--den); opacity: .8; }
 .ios-pill .ios-pill-ico { flex: none; width: 38px; height: 38px; display: grid; place-items: center; background: var(--den); color: var(--vang-l); } .ios-pill-ico svg { width: 26px; height: 26px; }
-.ios-pill .ios-pill-x { flex: none; margin-left: auto; font-style: normal; font-size: 16px; padding: 4px 6px; opacity: .65; }
+.ios-pill .ios-pill-x { flex: none; width: 40px; height: 40px; display: grid; place-items: center; padding: 0; border: 0; background: rgba(25, 27, 31, .14); color: var(--den); cursor: pointer; }
+.ios-pill-x svg { width: 20px; height: 20px; }
 .ios-pill.pulse { animation: pillPulse 1.6s ease-in-out infinite; }
 @keyframes pillPulse { 0%, 100% { translate: 0 0; } 50% { translate: 0 -5px; } }
 .iosg { position: fixed; inset: 0; z-index: 10000; }
@@ -1905,8 +1907,8 @@ html.reduce .ios-pill.pulse, html.reduce .ig-hl, html.reduce .ig-arrow { animati
 .ig-alt { display: flex; flex-direction: column; gap: 4px; margin-top: 14px; padding: 10px 12px; font-size: 13px; line-height: 1.45; background: rgba(0, 0, 0, .25); } .ig-alt b { color: var(--vang-l); }
 .ig-arrow.up { animation-name: igBobUp; } @keyframes igBobUp { 0%, 100% { translate: 0 0; } 50% { translate: 0 -8px; } }
 
-/* Thanh "Lưu game" không đè lên nút bài ở màn chơi */
-body:has(#app[data-view="play"]) .ios-pill { display: none; }
+/* Chỉ hiện lời nhắc lưu game ở sảnh; không che nút và nội dung trong lúc chơi */
+body:has(#app:not([data-view="title"])) .ios-pill { display: none; }
 
 /* ===== Màn chơi dọc: thu gọn phần trên để dành chỗ cho bộ bài (bài giữ cỡ cố định, to hết mức theo chiều ngang) ===== */
 html[data-layout="port"] #app[data-view="play"] { gap: 6px; }
@@ -5499,15 +5501,32 @@ function __require(name) {
   (function installPill() {
     if (!A2HS) return;
     const seen = store.get('a2hsSeen2', false);
-    const pill = document.createElement('button'); pill.type = 'button'; pill.className = 'ios-pill' + (seen ? '' : ' pulse');
-    pill.innerHTML = `<span class="ios-pill-ico">${ICO.add}</span><span><b>Lưu game ra màn hình chính</b><small>Chạm để xem cách làm, chỉ ${PLATFORM === 'android' ? '3' : '4'} bước</small></span><i class="ios-pill-x" aria-label="Ẩn">✕</i>`;
-    pill.addEventListener('click', (e) => { if (e.target.closest('.ios-pill-x')) { pill.remove(); store.set('a2hsPillHidden2', true); return; } openIosGuide(); });
+    const pill = document.createElement('div'); pill.className = 'ios-pill' + (seen ? '' : ' pulse');
+    pill.innerHTML = `<button class="ios-pill-main" type="button"><span class="ios-pill-ico">${ICO.add}</span><span><b>Lưu game ra màn hình chính</b><small>Chạm để xem cách làm, chỉ ${PLATFORM === 'android' ? '3' : '4'} bước</small></span></button><button class="ios-pill-x" type="button" aria-label="Ẩn nút lưu game ra màn hình chính"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg></button>`;
+    pill.querySelector('.ios-pill-main').addEventListener('click', openIosGuide);
+    pill.querySelector('.ios-pill-x').addEventListener('click', () => { pill.remove(); store.set('a2hsPillHidden2', true); });
     if (!store.get('a2hsPillHidden2', false)) document.body.appendChild(pill);
     if (!seen) (window.__whenBoot || ((f) => f()))(() => setTimeout(openIosGuide, FAST ? 10 : 1800));
   })();
   window.__openIosGuide = openIosGuide;
 
   // ------------------------------------------------------------------ khởi động
+  (function removeNetlifyBadge() {
+    const removeMatches = (root) => {
+      if (root.nodeType !== 1) return;
+      const buttons = [];
+      if (root.matches('button[aria-label]')) buttons.push(root);
+      buttons.push(...root.querySelectorAll('button[aria-label]'));
+      buttons.forEach((button) => {
+        if (button.getAttribute('aria-label').toLowerCase().includes('netlify')) button.remove();
+      });
+    };
+    removeMatches(document.documentElement);
+    new MutationObserver((records) => records.forEach((record) => {
+      if (record.type === 'attributes') removeMatches(record.target);
+      record.addedNodes.forEach(removeMatches);
+    })).observe(document.documentElement, { childList: true, subtree: true, attributes: true, attributeFilter: ['aria-label'] });
+  })();
   applySettings();
   setLayout();
   window.addEventListener('resize', () => { setLayout(); fit(); });
